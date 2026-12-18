@@ -5,6 +5,9 @@ const local=t=>new Date(t+28800000).toISOString().slice(0,16),date=(n=0)=>local(
 const fmt=(t,time=false)=>new Date(t).toLocaleString('en-US',{timeZone:'Asia/Manila',...time?{}:{month:'short',day:'numeric'},hour:'numeric',minute:'2-digit'})
 const smsField=(s,staff=false)=>s.smsEnabled?'<div class="stack">'+input('Mobile for SMS reminders (optional)','phone','','tel','autocomplete="off" placeholder="09XX XXX XXXX"')+'<label class="check"><input type="checkbox" name="smsConsent"> '+(staff?'Guest agreed to SMS reminders':'Send me time reminders by SMS')+'</label><small>Only for this stay. Leave blank to skip.</small></div>':''
 function consent(p){if(p.phone&&!p.smsConsent)throw Error('Select SMS reminders or clear the mobile number.');p.smsConsent=!!p.smsConsent}
+function paymentPicks(methods){
+ return '<fieldset class="pay-picks"><legend>Payment method</legend>'+methods.map((k,i)=>`<label><input type="radio" name="method" value="${esc(k)}" ${i===0?'checked':''} required>${esc(k)}</label>`).join('')+'</fieldset>'
+}
 const providers=['GCash','Maya','GoTyme','Bank']
 const shortDay=v=>new Date(v+'T12:00:00+08:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'Asia/Manila'})
 const period=(a,b)=>shortDay(a).replace(', '+a.slice(0,4),'')+' – '+shortDay(b)

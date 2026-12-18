@@ -306,3 +306,42 @@ dialog::backdrop{background:#05292294;backdrop-filter:blur(3px)}
 @media print{.action-panel>details{display:none}.printnote{display:block}.action-panel{background:white!important;border:0!important}}
 
 
+.pay-picks{display:flex;flex-wrap:wrap;gap:6px;border:none;padding:0;margin:0}
+.pay-picks legend{padding:0 0 7px;font-size:.91rem;font-weight:650}
+.pay-picks label{cursor:pointer;position:relative;display:grid;place-items:center;flex:1 0 auto;min-height:44px;border-radius:11px;border:1px solid var(--line);padding:7px 9px;font-size:14px}
+.pay-picks label:has(:checked){background:var(--green);color:white;border-color:var(--green)}
+.pay-picks input[type=radio]{opacity:0;position:absolute;inset:0;margin:0;height:100%;cursor:pointer}
+.pay-picks label:focus-within{outline:2px solid #ad6d17;outline-offset:2px}
+.guest .inside{position:relative}
+.guest .room-info{color:var(--green);font-size:.88rem;min-height:40px;padding:5px 0}
+.guest .policy{font-size:14px;margin:0 0 14px;padding:12px;border-left:3px solid #ba9761;background:#f6ebdc}
+.staff .card-actions .primary.compact{width:auto;min-height:44px;font-size:16px;padding:9px 16px;border-radius:12px}
+.card-actions{margin-top:8px}
+#walk{gap:10px}
+#walk #times .pair{margin:3px 0 10px;gap:12px}
+#walk #times .pair b{padding:8px 12px;margin-top:4px}
+#walk .buffer{display:flex;align-items:center;flex-wrap:wrap;gap:3px;font-size:14px}
+#walk .buffer strong{font-size:15px}
+#walk .buffer details{margin-left:auto}
+#walk .buffer summary{font-size:15px;padding:7px 10px;margin:0;min-width:94px}
+#walk .buffer summary:after{font-size:17px;margin-left:7px}
+#walk .room-select{padding-bottom:9px}
+#walk #total{padding:10px 15px;font-size:14px}
+#walk #total .row{font-size:22px}
+#walk #total strong{font-size:29px}
+#walk #walkAccount:empty{display:none}
+#walk #walkAccount{font-size:14px}
+#walk button.primary{font-size:18px;min-height:54px;margin:3px 0 0}
+#walk .later{min-height:48px;font-size:16px}
+#walk .pay-picks label{padding-inline:7px}
+@media(max-width:370px){#walk .pay-picks label{font-size:13px;padding-inline:5px}#walk #times .pair{font-size:15px}#walk button.primary{font-size:16px}}
+.priority{margin:0 0 15px}.priority>b{display:block;color:#814209;margin:0 0 5px}.priority .box{background:#fff2d9;border-color:#e4be83}.priority p{margin:4px 0;font-size:14px}.priority .card-actions{margin:0}.priority .chip{background:#ffdb9f}
+.room-photo{position:relative}
+.guest .room-photo .room-info{position:absolute;bottom:9px;right:9px;background:#fffcf5f5;color:#063f38;box-shadow:0 2px 8px #24190524;padding:7px 12px;min-height:40px;border:1px solid #ffffffbd;border-radius:12px;font-size:14px}
+@media(max-width:699px){
+ [data-page=rooms] .walk-start{position:fixed;z-index:2;bottom:calc(86px + env(safe-area-inset-bottom));left:0;right:0;background:linear-gradient(transparent,#fcf7ef 22%);padding:18px 14px 10px}
+ .staff [data-page=rooms] .walk-start button.primary{margin:0;min-height:52px}
+ .staff [data-page=rooms] main{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+ [data-page=rooms] .split>section+section{margin-top:12px}
+ [data-page=rooms] main button{scroll-margin-bottom:190px}
+}

@@ -21,10 +21,11 @@ function row(r){
 }
 function board(){
  const list=rooms().filter(r=>!filter||state(r)===filter||filter==='For Cleaning'&&r.state==='In Progress')
- shell('Room Board',`<div class="numbers">${labels.map((s,i)=>btn(icon(['bed','bed','clean','tool'][i])+`<span>${s}<strong>${rooms().filter(r=>state(r)===s||i===2&&r.state==='In Progress').length}</strong></span>`,'filter',s,colors[i])).join('')}</div><div class="split"><section><div class="row"><h2>Rooms (${list.length})</h2>${btn('All rooms ›','rooms','','plain')}</div><div class="stack">${list.map(row).join('')||'No rooms'}${btn('＋ New walk-in','walk','','primary')}</div></section><section><div class="row"><h2>Today</h2>${btn('Sort by '+(sort==='start'?'due':'arrival'),'sort','','plain')}</div>${D.bookings.filter(b=>b.status==='Pending'||b.status==='Occupied'&&local(b.due).slice(0,10)<=date()||b.status==='Confirmed'&&local(b.start).slice(0,10)<=date()).sort((a,b)=>a[sort]-b[sort]).map(card).join('')||'No arrivals or departures due today.'}</section></div>`)
+ const reported=D.bookings.filter(b=>b.status==='Pending'&&b.notified).sort((a,b)=>a.expires-b.expires)
+ shell('Room Board',`${reported.length?'<section class="priority"><b>Payment to verify · '+reported.length+'</b>'+card(reported[0])+'</section>':''}<div class="numbers">${labels.map((s,i)=>btn(icon(['bed','bed','clean','tool'][i])+`<span>${s}<strong>${rooms().filter(r=>state(r)===s||i===2&&r.state==='In Progress').length}</strong></span>`,'filter',s,colors[i])).join('')}</div><div class="split"><section><div class="row"><h2>Rooms (${list.length})</h2>${btn('All rooms ›','rooms','','plain')}</div><div class="stack">${list.map(row).join('')||'No rooms'}</div><div class="walk-start">${btn('＋ New walk-in','walk','','primary')}</div></section><section><div class="row"><h2>Today</h2>${btn('Sort by '+(sort==='start'?'due':'arrival'),'sort','','plain')}</div>${D.bookings.filter(b=>b.status==='Pending'&&b!==reported[0]||b.status==='Occupied'&&local(b.due).slice(0,10)<=date()||b.status==='Confirmed'&&local(b.start).slice(0,10)<=date()).sort((a,b)=>a[sort]-b[sort]).map(card).join('')||'No arrivals or departures due today.'}</section></div>`)
 }
 function card(b){
- return `<div class="box"><div class="row"><b>Room ${esc(room(b.room)?.label)} · ${b.guests} guest${b.guests===1?'':'s'}</b>${chip(b.status)}</div><small>${fmt(b.start)} – ${fmt(b.due)}<br>${esc(b.id)} · ${money(b.quote)}</small>${b.method?`<p>${esc(b.method)} · ${b.notified?'Payment reported':'Online'} ${b.status==='Pending'?'· Hold until '+fmt(b.expires,true):''}</p>`:''}${b.status==='Occupied'&&b.due<Date.now()?'<p class="warning">Overdue</p>':''}${btn('View ›','folio',b.id,'plain')}</div>`
+ return `<div class="box"><div class="row"><b>Room ${esc(room(b.room)?.label)} · ${b.guests} guest${b.guests===1?'':'s'}</b>${chip(b.status)}</div><small>${fmt(b.start)} – ${fmt(b.due)}<br>${esc(b.id)} · ${money(b.quote)}</small>${b.method?`<p>${esc(b.method)} · ${b.notified?'Payment reported':'Online'} ${b.status==='Pending'?'· Hold until '+fmt(b.expires,true):''}</p>`:''}${b.status==='Occupied'&&b.due<Date.now()?'<p class="warning">Overdue</p>':''}<div class="row card-actions">${btn('View ›','folio',b.id,'plain')}${b.status==='Pending'&&b.notified?btn('Verify '+money(b.quote),'quickConfirm',b.id,'primary compact'):b.status==='Confirmed'&&local(b.start).slice(0,10)<=date()?btn('Check in','quickArrive',b.id,'primary compact'):b.status==='Occupied'&&D.ledger.filter(e=>e.booking===b.id).reduce((v,e)=>v+(e.kind==='Charge'?e.amount:-e.amount),0)===0?btn('Check out','quickOut',b.id,'primary compact'):''}</div></div>`
 }
 function bookings(){
  shell('Bookings',`<div class="actions">${btn('New reservation','reserve','','primary')}${btn('Calendar','calendar')}</div><div class="section">${select('Status','status',['All','Pending','Confirmed','Occupied','Completed','Cancelled','No-show','Declined','Expired'],filter)}</div><div class="list">${D.bookings.filter(b=>!filter||filter==='All'||b.status===filter).map(card).join('')||'No bookings'}</div>`)
@@ -54,6 +55,14 @@ async function go(a,id='',f=''){
  D=await api('state');page=a;item=id;filter=f||(a==='clean'?'For Cleaning':'');render();scrollTo(0,0)
 }
 async function action(a,id){
+ if(a==='paidWalk')return checkInPaid()
+ if(['quickConfirm','quickArrive','quickOut'].includes(a)){
+  const b=book(id),op={quickConfirm:'confirm',quickArrive:'arrive',quickOut:'checkout'}[a]
+  const ask=op==='confirm'?'Have you verified '+money(b.quote)+' in your '+b.method+' account?':op==='arrive'?'Check in now?':'Check out and send to cleaning?'
+  if(!confirm('Room '+room(b.room).label+' · '+b.id+'\n'+ask))return
+  await api(op,{id,verified:op==='confirm'})
+  return go(page,item,filter)
+ }
  if(a==='logout'){await api(a);return login()}
  if(a==='filter')return go('rooms','',id)
  if(a==='pending')return go('bookings','','Pending')

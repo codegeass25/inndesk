@@ -2,7 +2,7 @@ function bookingForm(){
  const walk=page==='walk',list=rooms().filter(r=>!type(r.type).archived&&(!walk||state(r)==='Ready'))
  if(!list.length)return shell('New stay','No rooms ready. Check housekeeping and maintenance.','rooms')
  const r=list.find(x=>x.id===+item)||list[0]
- shell(walk?'New walk-in':'New reservation',`<form id="${page}"><div class="room-select">${icon('bed')}${select('<span class="sr">Room</span>','room',list.map(x=>[x.id,'Room '+x.label]),r.id)}<span id="operating"></span></div><b>Stay duration</b><div class="picks" id="packages"></div>${walk?'':input('Check-in','start',(day<=date()?date(1):day)+'T'+D.s.arrival,'datetime-local')}<div id="night">${input('Check-out date','to',page==='walk'?date(1):date(2),'date')}</div><div id="times"></div><details class="options"><summary>Guests &amp; options</summary>${input('Guests','guests',1,'number','min="1" required')}${smsField(D.s,true)}</details><div class="sand" id="total"></div><button class="primary">${walk?'Confirm check-in':'Confirm reservation'}</button></form>`,'rooms')
+ shell(walk?'New walk-in':'New reservation',`<form id="${page}"><div class="room-select">${icon('bed')}${select('<span class="sr">Room</span>','room',list.map(x=>[x.id,'Room '+x.label]),r.id)}<span id="operating"></span></div><b>Stay duration</b><div class="picks" id="packages"></div>${walk?'':input('Check-in','start',(day<=date()?date(1):day)+'T'+D.s.arrival,'datetime-local')}<div id="night">${input('Check-out date','to',page==='walk'?date(1):date(2),'date')}</div><div id="times"></div><details class="options"><summary>Guests &amp; options</summary>${input('Guests','guests',1,'number','min="1" required')}${smsField(D.s,true)}</details><div class="sand" id="total"></div>${walk?paymentPicks(['Cash',...providers.filter(k=>D.s[k])])+'<div id="walkAccount"></div>'+btn('Check in','paidWalk','','primary')+'<button class="later">Check in · Pay later or split</button>':'<button class="primary">Confirm reservation</button>'}</form>`,'rooms')
  quote()
 }
 function quote(){
@@ -18,6 +18,12 @@ function quote(){
  $('#operating').innerHTML=chip(state(r))
  const clock=(label,v)=>`<div>${icon('calendar')} ${label}<b>${fmt(v,true)}${local(v).slice(0,10)!==date()?'<small>'+local(v).slice(0,10)+'</small>':''}</b></div>`
  $('#times').innerHTML=`<div class="pair">${clock('Check-in',start)}${clock('Due out',due)}</div><div class="buffer">${icon('clean')} <strong>Cleaning time</strong> (after check-out)<details><summary>${D.s.buffer} min</summary>Next slot · ${fmt(due+D.s.buffer*60000)}</details></div>`
+ if(page==='walk'){
+  const method=f.elements.method.value
+  f.dataset.amount=String(n*t[pkg])
+  f.querySelector('[data-a=paidWalk]').textContent=(method==='Cash'?'Cash received':'Verified '+method)+' · '+money(n*t[pkg])+' · Check in'
+  $('#walkAccount').innerHTML=method==='Cash'?'':accountDetails(method,D.s[method])+'Verify the transfer in your account first.'
+ }
  $('#total').innerHTML=`<div class="row">Total <strong>${money(n*t[pkg])}</strong></div>${packages.find(x=>x[0]===pkg)[1]} stay · Room ${esc(r.label)}`
 }
 const amount=(v='')=>input('Amount (₱)','amount',v,'number','min=".01" step=".01" required')
@@ -37,6 +43,14 @@ function folio(){
 function updateFolio(){
  if($('#paymentDetails')){const k=$('#pay').elements.method.value;$('#paymentDetails').innerHTML=k==='Cash'?'':accountDetails(k,D.s[k])+'Check your account before recording payment.'}
  if($('#extra')){const b=book(item),n=+$('#extend').elements.hours.value;$('#extra').textContent=money(n*JSON.parse(b.snapshot).hour)+' · Due '+fmt(b.due+n*3600000)}
+}
+async function checkInPaid(){
+ const f=$('#walk')
+ if(!f.reportValidity())return
+ const p=Object.fromEntries(new FormData(f))
+ consent(p)
+ const r=await api('walkPaid',{...p,verified:true,amount:+f.dataset.amount,room:+p.room,guests:+p.guests})
+ await go('folio',r.id)
 }
 async function stayAction(a,id){
  if(a==='print')return printFolio()
