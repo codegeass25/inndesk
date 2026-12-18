@@ -2,11 +2,11 @@ function bookingForm(){
  const walk=page==='walk',list=rooms().filter(r=>!type(r.type).archived&&(!walk||state(r)==='Ready'))
  if(!list.length)return shell('New stay','No rooms ready. Check housekeeping and maintenance.','rooms')
  const r=list.find(x=>x.id===+item)||list[0]
- shell(walk?'New walk-in':'New reservation',`<form id="${page}"><div class="room-select">${icon('bed')}${select('<span class="sr">Room</span>','room',list.map(x=>[x.id,'Room '+x.label]),r.id)}<span id="operating"></span></div><b>Stay duration</b><div class="picks" id="packages"></div>${walk?'':input('Check-in','start',(day<=date()?date(1):day)+'T'+D.s.arrival,'datetime-local')}<div id="night">${input('Check-out date','to',page==='walk'?date(1):date(2),'date')}</div><div id="times"></div><details class="options"><summary>Guests &amp; options</summary>${input('Guests','guests',1,'number','min="1" required')}${smsField(D.s,true)}</details><div class="sand" id="total"></div>${walk?paymentPicks(['Cash',...providers.filter(k=>D.s[k])])+'<div id="walkAccount"></div>'+btn('Check in','paidWalk','','primary')+'<button class="later">Check in · Pay later or split</button>':'<button class="primary">Confirm reservation</button>'}</form>`,'rooms')
+ shell(walk?'New walk-in':'New reservation',`<form id="${page}"><div class="room-select">${icon('bed')}${select('<span class="sr">Room</span>','room',list.map(x=>[x.id,'Room '+x.label+(D.s.roomProfiles?.[x.id]?.name?' · '+D.s.roomProfiles[x.id].name:'')]),r.id)}<span id="operating"></span></div><b>Stay duration</b><div class="picks" id="packages"></div>${walk?'':input('Check-in','start',(day<=date()?date(1):day)+'T'+D.s.arrival,'datetime-local')}<div id="night">${input('Check-out date','to',page==='walk'?date(1):date(2),'date')}</div><div id="times"></div><details class="options"><summary>Guests &amp; options</summary>${input('Guests','guests',1,'number','min="1" required')}${smsField(D.s,true)}</details><div class="sand" id="total"></div>${walk?paymentPicks(['Cash',...providers.filter(k=>D.s[k])])+'<div id="walkAccount"></div>'+btn('Check in','paidWalk','','primary')+'<button class="later">Check in · Pay later or split</button>':'<button class="primary">Confirm reservation</button>'}</form>`,'rooms')
  quote()
 }
 function quote(){
- const f=$('form'),r=room(f.elements.room.value),t=type(r.type),old=f.elements.package?.value
+ const f=$('form'),r=room(f.elements.room.value),t={...type(r.type),...D.s.roomProfiles?.[r.id]},old=f.elements.package?.value
  const packages=[...(t.durations||[3,6,9,12]).map(h=>['h'+h,h+' hr']),['night','Overnight']]
  const pkg=packages.some(([k])=>k===old)?old:packages.some(([k])=>k==='h6')?'h6':packages[0][0]
  const price=t.pricing==='package'?t[pkg]:(t.flatRate||t.night)
@@ -37,7 +37,7 @@ function folio(){
  ${b.status==='Occupied'?btn(icon('exit')+' Check out','checkout'):`<div class="stack">${btn('Check in','arrive','','primary')}${btn('Cancel booking','cancel')}${btn('No-show','noshow')}</div>`}
  <details><summary>Add charge</summary><form id="charge">${amount()}${input('Description','reason')}<button>Add charge</button></form></details>
  ${b.status==='Occupied'&&t.hour?`<details><summary>Extend stay</summary><form id="extend">${input('Hours','hours',1,'number','min="1" max="48" required')}<b id="extra"></b><button>Confirm extension</button></form></details>`:''}
- <details><summary>Move room</summary><form id="move">${select('Same room type','room',rooms().filter(r=>r.id!==b.room&&r.type===b.type).map(r=>[r.id,r.label]))}<button>Move</button></form></details>`:''}
+ <details><summary>Move room</summary><form id="move">${select('Same room type','room',rooms().filter(r=>r.id!==b.room&&r.type===b.type&&(D.s.roomProfiles?.[r.id]?.capacity??type(r.type).capacity)>=b.guests).map(r=>[r.id,r.label]))}<button>Move</button></form></details>`:''}
  ${owner()&&paid>0?`<details><summary>Record manual refund</summary><form id="refund">${amount()}${input('Reason','reason')}<button>Record refund</button></form></details>`:''}<div class="printnote"><small>Payment acknowledgment · Not a tax invoice</small>${btn('Print / Save PDF','print','','plain')}</div></section></div>`,'bookings')
  updateFolio()
 }

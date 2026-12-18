@@ -1,5 +1,5 @@
 function more(){
- shell('More',`<p>${esc(D.u.name)} · ${esc(D.u.role)}</p><div class="stack">${owner()?btn('Property & payment settings','settings')+btn('Reports & CSV','reports')+btn('Back up database','backup'):''}${hk()?'':btn('Room calendar','calendar')}<a href="/" target="_blank">Guest website ↗</a>${btn('Sign out','logout')}</div>`)
+ shell('More',`<p>${esc(D.u.name)} · ${esc(D.u.role)}</p><div class="stack">${owner()?btn('Property & payment settings','settings')+btn('Reports & CSV','reports')+btn('Back up database','backup')+`<details><summary class="warning">Reset operational data</summary><p>For clearing test activity. This includes active and future reservations. Existing private booking links will stop working.</p><form id="resetPreview"><button>Review reset</button></form><div id="resetPanel"></div></details>`:''}${hk()?'':btn('Room calendar','calendar')}<a href="/" target="_blank">Guest website ↗</a>${btn('Sign out','logout')}</div>`)
 }
 const checkBox=(title,name,v)=>`<label class="check"><input type="checkbox" name="${name}" ${v?'checked':''}> ${title}</label>`
 const panel=(title,body)=>`<details><summary>${esc(title)}</summary>${body}</details>`
@@ -38,17 +38,61 @@ document.addEventListener('click',e=>{
   row.remove()
  }
 })
+function roomFields(r){
+ const custom=D.s.roomProfiles?.[r.id]||{}
+ const t={...(type(r.type)||D.types[0]||{}),...custom}
+ if(r.previewPhotos){t.photos=r.previewPhotos;t.alt=r.previewAlt}
+ const group=(key,title,content)=>`<div class="room-custom">${checkBox(title,'use_'+key,custom[key]!==undefined)}<fieldset class="room-fields" ${custom[key]===undefined?'disabled hidden':''}>${content}</fieldset></div>`
+ return `<form id="room-${r.id||0}">
+  ${input('Room number or label','label',r.label)}
+  ${select('Room type','type',D.types.map(t=>[t.id,t.name]),r.type)}
+  ${t.photos?img(t.photos.split(',')[0],t.alt,'thumb'):''}<small>Unchecked sections follow the room type. Uncheck and save to restore those defaults.</small>
+  ${group('name','Custom room name',input('Public name','publicName',t.name,'text','required maxlength="100"'))}
+  ${group('capacity','Custom details',input('Beds','roomBeds',t.beds)+input('Capacity','roomCapacity',t.capacity,'number','required min="1" max="100"')+input('Amenities','roomAmenities',t.amenities,'text','')+input('Description','roomDescription',t.description,'text',''))}
+  ${group('photos','Custom photos',photos('Upload room photos','photos',t.photos||'')+input('Photo description','alt',t.alt||t.name)+input('Vertical photo focus (%)','crop',t.crop??50,'number','required min="0" max="100"'))}
+  ${group('pricing','Custom rates',pricing(t))}
+  ${checkBox('Archive','archived',r.archived)}
+  <button class="primary">Save room</button></form>`
+}
+document.addEventListener('change',e=>{
+ const field=e.target
+ if(field.matches('.room-custom > label > input[type=checkbox]')){
+  const section=field.closest('.room-custom').querySelector('fieldset')
+  section.hidden=section.disabled=!field.checked
+ }
+ if(field.matches('form[id^=room-] select[name=type]')){
+  const form=field.form,t=type(field.value)
+  const blocks=form.querySelectorAll('.room-custom')
+  const template=document.createElement('template')
+  template.innerHTML=roomFields({type:t.id})
+  template.content.querySelectorAll('.room-custom').forEach((newBlock,i)=>{
+   if(!blocks[i].querySelector('input').checked)blocks[i].replaceWith(newBlock)
+  })
+ }
+})
 function settingsPage(){
  const s=D.s
  shell('Admin settings',`<div class="split"><section><h2>Property & payments</h2><form id="settings">${input('Property name','brand',s.brand)}${input('Headline','title',s.title)}${input('Introduction','intro',s.intro,'text','')}${photos('Hero photo','hero',s.hero)}${input('Contact','contact',s.contact,'text','')}${input('Policies','policies',s.policies,'text','')}<div class="pair">${input('Check-in','arrival',s.arrival,'time')}${input('Check-out','departure',s.departure,'time')}</div>${input('Cleaning minutes','buffer',s.buffer,'number')}${input('Online hold (minutes)','hold',s.hold,'number','min="1" max="1440" required')}<b>SMSGate reminders</b><small>${D.smsReady?'Server credentials configured':'Live sending off · configure Backend/.env'}</small>${checkBox('Enable optional SMS reminders','smsEnabled',s.smsEnabled)}${input('Minutes before check-in','beforeArrival',s.beforeArrival,'number')}${input('Minutes before due-out','beforeDeparture',s.beforeDeparture,'number')}${input('Arrival SMS · {time}','arrivalText',s.arrivalText)}${input('Departure SMS · {time}','departureText',s.departureText)}<b>Official payment accounts</b><small>Enter the public receiving details. Clear both fields to hide a method. Cash is available for walk-ins.</small>${providers.map(k=>'<fieldset class="stack"><legend>'+k+'</legend>'+(k==='Bank'?input('Bank name','bank',s[k]?.bank||'','text',''):'')+input('Account name',k+'Name',s[k]?.name||'','text','maxlength="100"')+input('Account number',k+'Number',s[k]?.number||'','tel','maxlength="32"')+'</fieldset>').join('')}${checkBox('Open online bookings','live',s.live)}<button class="primary">Save property settings</button></form></section><section><h2>Room types & prices</h2>${[...D.types,{}].map(t=>panel(t.name||'＋ New type',`<form id="type-${t.id||0}">${input('Name','name',t.name)}${input('Beds','beds',t.beds)}${input('Capacity','capacity',t.capacity||2,'number','required min="1" max="100"')}${input('Amenities','amenities',t.amenities,'text','')}${input('Description','description',t.description,'text','')}${photos('Photos · first is cover','photos',t.photos||'')}${input('Photo description','alt',t.alt)}${input('Vertical photo focus (%)','crop',t.crop??50,'number','min="0" max="100" required')}${input('Display order','position',t.position||0,'number')}${pricing(t)}${checkBox('Archive','archived',t.archived)}<button>Save room type</button></form>`)).join('')}
- <h2>Physical rooms</h2>${[...D.rooms,{}].map(r=>panel(r.label||'＋ Add room',`<form id="room-${r.id||0}">${input('Room number','label',r.label)}${select('Room type','type',D.types.map(t=>[t.id,t.name]),r.type)}${checkBox('Archive','archived',r.archived)}<button>Save room</button></form>`)).join('')}
+ <h2>Physical rooms</h2>${[...D.rooms,{}].map(r=>panel(r.id?[r.label,D.s.roomProfiles?.[r.id]?.name].filter(Boolean).join(' · '):'＋ Add room',roomFields(r))).join('')}
  <h2>Staff access</h2>${D.users.map(u=>`<div class="row">${esc(u.name)} · ${esc(u.role)} ${u.name===D.u.name?'':btn('Remove','remove',u.name,'plain')}</div>`).join('')}${panel('Create or replace user',`<form id="account">${input('Username','name')}${input('Password · 12+ characters','password','','password')}${select('Role','role',['Desk','Housekeeping','Owner'])}<button>Save account</button></form>`)}
  ${panel('SMS reminder log',D.reminders.map(r=>'<p>'+esc(r.booking)+' · '+esc(r.kind)+' · '+fmt(r.target)+' · '+esc(r.state)+'</p>').join('')||'No reminders')}${panel('Recent audit events',D.audit.map(e=>`<p>${fmt(e.time)} · ${esc(e.actor)} · ${esc(e.action)} <small>${esc(e.detail)}</small></p>`).join(''))}</section></div>`,'more')
 }
 async function manageSubmit(form,p){
+ if(form==='resetPreview'){
+  const {counts:c,version}=await api('resetPreview')
+  $('#resetPanel').innerHTML=`<form id="resetOperations"><div class="sand"><b>${c.bookings} bookings including ${c.active} pending, confirmed or occupied</b><p>${c.entries} financial entries · ${c.blocks} maintenance blocks · ${c.reminders} reminders</p></div><p>These records and operational logs will be cleared. All rooms will be marked Ready. Other staff will be signed out. Payments are not refunded.</p><p>Room names, rates, photos, settings, users and admin history stay. A verified database backup is required and created automatically.</p><input type="hidden" name="version" value="${version}">${input('Owner password','password','','password','required autocomplete="current-password"')}${input('Type RESET INNDESK','confirmation','','text','required autocomplete="off"')}<button style="background:#8a321e;color:white">Back up and reset operational data</button></form>`
+  return
+ }
+ if(form==='resetOperations'){
+  if(!confirm('Remove all the listed records, including active stays and payments?'))return
+  const r=await api('resetOperations',p)
+  await go('more')
+  warn('Reset complete. Backup saved in Backend/backups/'+r.file)
+  return
+ }
  const [a,id]=form.split('-')
  if(a==='settings'){for(const k of providers){const name=p[k+'Name'].trim(),number=p[k+'Number'].trim();p[k]=name||number?{name,number,...k==='Bank'?{bank:p.bank.trim()}:{}}:null;delete p[k+'Name'];delete p[k+'Number']}delete p.bank;p.smsEnabled=!!p.smsEnabled;p.beforeArrival=+p.beforeArrival;p.beforeDeparture=+p.beforeDeparture;p.live=!!p.live;p.hold=+p.hold;p.buffer=+p.buffer;await api(a,{data:p})}
- if(a==='type'){p.archived=!!p.archived;p.capacity=+p.capacity;p.crop=+p.crop;p.position=+p.position;const formEl=document.getElementById(form)
+ const readRates=(formEl,p)=>{
   for(const k of ['night','hour','flatRate'])p[k]=Math.round(+p[k]*100)
   if(p.pricing==='flat')p.night=p.night||p.flatRate
   else p.flatRate=p.flatRate||p.night
@@ -60,8 +104,23 @@ async function manageSubmit(form,p){
    p.durations.push(h);p['h'+h]=rate
   }
   p.durations.sort((a,b)=>a-b);delete p.duration;delete p.durationRate
-  await api(a,{id:+id,data:p})}
- if(a==='room')await api(a,{...p,archived:!!p.archived,type:+p.type,room:+id})
+  return p
+ }
+ if(a==='type'){
+  p.archived=!!p.archived;p.capacity=+p.capacity;p.crop=+p.crop;p.position=+p.position
+  await api(a,{id:+id,data:readRates(document.getElementById(form),p)})
+ }
+ if(a==='room'){
+  const profile={},el=document.getElementById(form)
+  if(p.use_name)profile.name=p.publicName
+  if(p.use_capacity)Object.assign(profile,{beds:p.roomBeds,capacity:+p.roomCapacity,amenities:p.roomAmenities,description:p.roomDescription})
+  if(p.use_photos)Object.assign(profile,{photos:p.photos,alt:p.alt,crop:+p.crop})
+  if(p.use_pricing){
+   const rates=readRates(el,{pricing:p.pricing,flatRate:p.flatRate,night:p.night,hour:p.hour})
+   Object.assign(profile,rates)
+  }
+  await api('room',{profile,label:p.label.trim(),archived:!!p.archived,type:+p.type,room:+id})
+ }
  if(a==='account'){if(!confirm('Save account and revoke previous sessions for this username?'))return;await api(a,p)}
  await go('settings');warn('Saved')
 }

@@ -114,6 +114,16 @@ button.primary,.active,.tick,.room.occ strong,.receipt a.primary{background:line
  .receipt>.chip{font-size:1.15rem}
 }
 
+/* Individual rooms */
+.room-custom{border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.room-custom>.check{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:32px}
+.room-custom input[type=checkbox]{accent-color:var(--green);margin:0;flex:none}
+.room-fields:not([hidden]){display:grid;gap:12px;padding:10px 0 0;border:0;min-width:0}
+.room-fields[hidden]{display:none}
+.room-fields .pricing{padding:9px;min-width:0}
+.room-fields .photos .gallery{display:grid;gap:8px;margin-block:9px}
+.room-fields .photos input[type=file]{font-size:13px}
+.room-fields .gallery button{font-size:13px;padding:8px}
 /* Front desk */
 .staff{color:#111615;--green:#0b503e;--line:#dbd3c8;--paper:#fcf7ef}
 .staff header{background:linear-gradient(115deg,#103e34,#0b372f)}
@@ -382,3 +392,4 @@ dialog::backdrop{background:#05292294;backdrop-filter:blur(3px)}
  #find button.primary{min-height:48px;font-size:20px}
  .guest .landing>div:first-child:before{background:radial-gradient(ellipse at 32% 54%,#ffedda 18%,#ffeddad9 45%,transparent 72%)}
 }
+.guest main div:has(>img.cover){position:relative}.guest main .sample-tag{position:absolute;top:10px;left:10px;background:#132a27dc;color:white;border-radius:6px;padding:4px 8px;font:500 12px Inter,sans-serif}

@@ -17,7 +17,7 @@ function shell(title,body,back){
 }
 function row(r){
  const b=active(r.id),n=next(r.id),s=state(r)
- return btn(`<strong>${esc(r.label)}</strong><span>${s}<small>${b?`<span class="arr">Arr: ${fmt(b.arrival,true)}</span> <span class="dep">Dep: ${fmt(b.due,true)}</span> ${b.due<Date.now()?'<b class="warning">Overdue</b>':''}`:s==='Ready'?'Available':blocked(r.id)?esc(blocked(r.id).reason):'<span class="dep">Ready by '+fmt(r.ready,true)+'</span>'}${n?'<br>Next: '+fmt(n.start)+(b&&b.due<Date.now()||r.state!=='Ready'&&n.start<=Date.now()? ' · At risk':''):''}</small></span>`,b?'folio':'room',b?.id||r.id,'room '+(b?'occ':r.state!=='Ready'?'dirty':''))
+ return btn(`<strong>${esc(r.label)}</strong><span>${D.s.roomProfiles?.[r.id]?.name?esc(D.s.roomProfiles[r.id].name)+' · ':''}${s}<small>${b?`<span class="arr">Arr: ${fmt(b.arrival,true)}</span> <span class="dep">Dep: ${fmt(b.due,true)}</span> ${b.due<Date.now()?'<b class="warning">Overdue</b>':''}`:s==='Ready'?'Available':blocked(r.id)?esc(blocked(r.id).reason):'<span class="dep">Ready by '+fmt(r.ready,true)+'</span>'}${n?'<br>Next: '+fmt(n.start)+(b&&b.due<Date.now()||r.state!=='Ready'&&n.start<=Date.now()? ' · At risk':''):''}</small></span>`,b?'folio':'room',b?.id||r.id,'room '+(b?'occ':r.state!=='Ready'?'dirty':''))
 }
 function board(){
  const list=rooms().filter(r=>!filter||state(r)===filter||filter==='For Cleaning'&&r.state==='In Progress')
@@ -45,7 +45,7 @@ function calendar(){
 }
 function detail(){
  const r=room(item)
- shell('Room details',`<h1>Room ${esc(r.label)} ${chip(state(r))}</h1><p>${esc(type(r.type).name)}</p><div class="actions">${btn('Walk-in','walk',item,'primary')}${btn('Reserve','reserve',item)}${btn('Calendar','calendar',item)}</div>${future(r.id).map(card).join('')}<h2>Maintenance</h2>${D.blocks.filter(b=>b.room===r.id&&b.due>Date.now()).map(b=>`<p>${esc(b.reason)} · ${fmt(b.start)} – ${fmt(b.due)} ${owner()?btn('Remove','unblock',b.id):''}</p>`).join('')}<form id="block">${input('From','start',local(Date.now()),'datetime-local')}${input('Until','due',local(Date.now()+3600000),'datetime-local')}${input('Reason','reason')}<button>Block room</button></form>`,'rooms')
+ shell('Room details',`<h1>Room ${esc(r.label)} ${chip(state(r))}</h1><p>${esc(D.s.roomProfiles?.[r.id]?.name||type(r.type).name)}</p><div class="actions">${btn('Walk-in','walk',item,'primary')}${btn('Reserve','reserve',item)}${btn('Calendar','calendar',item)}</div>${future(r.id).map(card).join('')}<h2>Maintenance</h2>${D.blocks.filter(b=>b.room===r.id&&b.due>Date.now()).map(b=>`<p>${esc(b.reason)} · ${fmt(b.start)} – ${fmt(b.due)} ${owner()?btn('Remove','unblock',b.id):''}</p>`).join('')}<form id="block">${input('From','start',local(Date.now()),'datetime-local')}${input('Until','due',local(Date.now()+3600000),'datetime-local')}${input('Reason','reason')}<button>Block room</button></form>`,'rooms')
 }
 function render(){
  if(hk()&&page!=='more')page='clean'
