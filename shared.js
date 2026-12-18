@@ -28,12 +28,22 @@ const bar=s=>`<header><div class="row"><a class="brand" href="/">${icon('home')}
 function warn(m){notice.textContent=m;notice.hidden=!m}
 let retry=new Map()
 async function api(a,p={}){
+ // The static staff site cannot serve /api. Open the same-origin app before sending any data.
+ if(location.hostname==='inndesk.mdmsportal.uk'){
+  const page=location.pathname.split('/').pop()
+  const route=page==='track.html'?'/track.html'+location.hash:page==='guest.html'?'/':'/staff/'
+  location.replace('https://inn.mdmsportal.uk'+route)
+  return new Promise(()=>{})
+ }
  if(!navigator.onLine)throw Error('Offline · reconnect and retry')
  const signature=a+JSON.stringify(p),key=retry.get(signature)||crypto.randomUUID()
  retry.set(signature,key)
  let r
  try{r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Inn':'1'},body:JSON.stringify({...p,key}),signal:AbortSignal.timeout(15000)})}catch{throw Error('Connection lost. Retry the same details to check the result.')}
- const data=await r.json()
+ const responseError=()=>new Error('InnDesk API unavailable (HTTP '+r.status+'). Check the backend and tunnel, then retry.')
+ if(!r.headers.get('content-type')?.toLowerCase().includes('application/json'))throw responseError()
+ let data
+ try{data=await r.json()}catch{throw responseError()}
  retry.delete(signature)
  if(!r.ok)throw Object.assign(Error(data.error),{code:r.status})
  return data
@@ -42,7 +52,7 @@ let busy=false,selectedButton
 async function task(fn){
  if(busy)return
  busy=true;warn('');root.inert=true
- try{await fn()}catch(e){warn(e.message);if(e.code===401&&location.pathname.startsWith('/staff'))login()}finally{busy=false;root.inert=false}
+ try{await fn()}catch(e){warn(e.message);if(e.code===401&&location.pathname.startsWith('/staff')&&!$('#login'))login()}finally{busy=false;root.inert=false}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!busy)selectedButton=b;if(b)task(()=>action(b.dataset.a,b.dataset.id))})
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;task(()=>submit(f.id,Object.fromEntries(new FormData(f))))})
