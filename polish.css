@@ -345,3 +345,40 @@ dialog::backdrop{background:#05292294;backdrop-filter:blur(3px)}
  [data-page=rooms] .split>section+section{margin-top:12px}
  [data-page=rooms] main button{scroll-margin-bottom:190px}
 }
+#find .length{margin-bottom:15px;position:relative}
+#find .length label{font-size:14px;font-weight:550;gap:0}
+#find .length select{appearance:none;cursor:pointer;background:transparent;border:1px solid var(--line);padding:10px 42px 10px 13px;font-size:17px;font-weight:650;color:var(--green);border-radius:12px;margin-top:4px}
+#find .length svg{position:absolute;right:12px;bottom:12px;pointer-events:none;margin:0}
+#find .hour-line{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:14px;margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
+#find .hour-line label,#find .hour-line>div{font-size:14px;font-weight:500;padding-left:6px;display:grid;gap:4px}
+#find .hour-line input,#find .hour-line b{position:static;opacity:1;min-height:39px;width:100%;font-size:16px;font-weight:650;padding:6px 0;line-height:26px;color:var(--green)}
+#find .hour-line input{background:#fffdf9;border:1px solid var(--line);padding-inline:6px;border-radius:9px}
+#find #timing{color:var(--green);padding:4px 6px 0}
+.guest #find .party{margin:12px 0 16px;padding-block:9px}
+.guest .original .landing:has(.length){padding-top:clamp(95px,16svh,170px);padding-bottom:24px;gap:20px}
+@media(max-width:699px){
+ .guest .original .room-scene{height:calc(100% - 315px)}
+ .guest .landing:has(.length) h1{font-size:clamp(33px,10vw,44px);margin-bottom:8px}
+ .guest .landing:has(.length) p{font-size:16px}
+ .guest .landing #find{padding-block:16px}
+ .guest .landing>div:first-child{position:relative;isolation:isolate}
+ .guest .landing>div:first-child:before{content:"";position:absolute;inset:-30px 0 -15px -20px;background:radial-gradient(closest-side,#f9e8d0e8,transparent);z-index:-1}
+}
+.pricing:not(:has(option[value="package"]:checked)) .by-duration,.pricing:has(option[value="package"]:checked) .flat-only{display:none}
+.hour-row{display:flex;align-items:end;gap:8px;margin:8px 0}
+.hour-row>*:not(button){min-width:0;flex:1}
+.hour-row button{font-size:22px;padding:8px 14px}
+#packages{display:flex;flex-wrap:wrap}
+#packages label{flex:1 0 64px;padding-inline:6px}
+#packages label:last-child{flex-basis:100px}
+@media(max-width:699px) and (max-height:760px){
+ .guest .landing:has(.length){padding-top:clamp(52px,11svh,83px);padding-bottom:12px;gap:10px}
+ .guest .landing:has(.length) h1{font-size:31px;line-height:1;margin-bottom:6px}
+ .guest .landing:has(.length) p{font-size:14px;line-height:1.25;margin-bottom:0;max-width:24ch}
+ .guest .landing #find{padding-block:11px}
+ #find .length{margin-bottom:11px}
+ #find .hour-line{padding-top:7px;margin-top:8px}
+ .guest #find .party{padding-block:6px;margin:7px 0 10px}
+ #find button.primary{min-height:48px;font-size:20px}
+ .guest .landing>div:first-child:before{background:radial-gradient(ellipse at 32% 54%,#ffedda 18%,#ffeddad9 45%,transparent 72%)}
+}

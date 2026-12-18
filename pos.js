@@ -7,9 +7,10 @@ function bookingForm(){
 }
 function quote(){
  const f=$('form'),r=room(f.elements.room.value),t=type(r.type),old=f.elements.package?.value
- const packages=[['h3','3 hr'],['h6','6 hr'],['h12','12 hr'],['night','Overnight']]
- const pkg=t[old]?old:t.h6?'h6':'night'
- $('#packages').innerHTML=packages.map(([k,v])=>`<label class="pick ${k===pkg?'active':''}"><input type="radio" name="package" value="${k}" ${k===pkg?'checked':''} ${t[k]?'':'disabled'}>${v}</label>`).join('')
+ const packages=[...(t.durations||[3,6,9,12]).map(h=>['h'+h,h+' hr']),['night','Overnight']]
+ const pkg=packages.some(([k])=>k===old)?old:packages.some(([k])=>k==='h6')?'h6':packages[0][0]
+ const price=t.pricing==='package'?t[pkg]:(t.flatRate||t.night)
+ $('#packages').innerHTML=packages.map(([k,v])=>`<label class="pick ${k===pkg?'active':''}"><input type="radio" name="package" value="${k}" ${k===pkg?'checked':''}>${v}</label>`).join('')
  const start=page==='walk'?Date.now():Date.parse(f.elements.start.value+':00+08:00')
  $('#night').hidden=pkg!=='night';f.elements.to.required=pkg==='night'
  const due=pkg==='night'?Date.parse(f.elements.to.value+'T'+D.s.departure+':00+08:00'):start+Number(pkg.slice(1))*3600000
@@ -20,11 +21,11 @@ function quote(){
  $('#times').innerHTML=`<div class="pair">${clock('Check-in',start)}${clock('Due out',due)}</div><div class="buffer">${icon('clean')} <strong>Cleaning time</strong> (after check-out)<details><summary>${D.s.buffer} min</summary>Next slot · ${fmt(due+D.s.buffer*60000)}</details></div>`
  if(page==='walk'){
   const method=f.elements.method.value
-  f.dataset.amount=String(n*t[pkg])
-  f.querySelector('[data-a=paidWalk]').textContent=(method==='Cash'?'Cash received':'Verified '+method)+' · '+money(n*t[pkg])+' · Check in'
+  f.dataset.amount=String(n*price)
+  f.querySelector('[data-a=paidWalk]').textContent=(method==='Cash'?'Cash received':'Verified '+method)+' · '+money(n*price)+' · Check in'
   $('#walkAccount').innerHTML=method==='Cash'?'':accountDetails(method,D.s[method])+'Verify the transfer in your account first.'
  }
- $('#total').innerHTML=`<div class="row">Total <strong>${money(n*t[pkg])}</strong></div>${packages.find(x=>x[0]===pkg)[1]} stay · Room ${esc(r.label)}`
+ $('#total').innerHTML=`<div class="row">Total <strong>${money(n*price)}</strong></div>${packages.find(x=>x[0]===pkg)[1]} stay · Room ${esc(r.label)}`
 }
 const amount=(v='')=>input('Amount (₱)','amount',v,'number','min=".01" step=".01" required')
 function folio(){
