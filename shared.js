@@ -27,7 +27,37 @@ document.addEventListener('click',async e=>{
  try{await navigator.clipboard.writeText(b.dataset.value);b.innerHTML=icon('check');setTimeout(()=>b.innerHTML=icon('copy'),1500)}
  catch{const range=document.createRange();range.selectNodeContents(b.previousElementSibling.querySelector('b'));const s=getSelection();s.removeAllRanges();s.addRange(range);warn('Selected. Use Copy on your device.')}
 })
-const bar=s=>`<header><div class="row"><a class="brand" href="/">${icon('home')} ${esc(s.brand)}</a>${btn(icon('menu')+'<span class="sr">Menu</span>','menu','','plain')}</div></header>`
+let identity={brand:root.dataset.brand||'Welcome',logo:root.dataset.logo||''}
+function brandMark(s,kind='home'){
+ return s.logo?img(s.logo,'','property-logo'):icon(kind)
+}
+function syncBrand(s){
+ identity={brand:s.brand,logo:s.logo||''}
+ const label=document.body.classList.contains('staff')?'Staff':location.pathname.endsWith('track.html')?'Booking status':'Guest booking'
+ document.title=identity.brand+' · '+label
+ for(const el of document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]'))el.href=s.logo?'/photos/'+s.logo:'/assets/icons/inn-192.png'
+}
+const welcome=$('#welcome')
+const startAssembly=(async()=>{
+ if(!welcome)return 0
+ const logo=welcome.querySelector('.whole')
+ try{await Promise.race([logo.decode(),new Promise(resolve=>setTimeout(resolve,1100))])}
+ catch{for(const image of welcome.querySelectorAll('img'))image.src='/assets/icons/inn-192.png'}
+ welcome.classList.remove('preparing')
+ return performance.now()
+})()
+let settling=false
+async function reveal(){
+ if(!welcome||settling)return
+ settling=true
+ if(!root.childElementCount)root.innerHTML='<div class="box login"><h1>Unable to load</h1><a href="">Try again</a></div>'
+ const start=await startAssembly
+ const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(0,1950-(performance.now()-start))
+ await new Promise(resolve=>setTimeout(resolve,wait))
+ welcome.classList.add('leaving')
+ setTimeout(()=>welcome.remove(),480)
+}
+const bar=s=>`<header><div class="row"><a class="brand" href="/">${brandMark(s)} <span>${esc(s.brand)}</span></a>${btn(icon('menu')+'<span class="sr">Menu</span>','menu','','plain')}</div></header>`
 function warn(m){notice.textContent=m;notice.hidden=!m}
 let retry=new Map()
 async function api(a,p={}){
@@ -43,7 +73,7 @@ async function api(a,p={}){
  retry.set(signature,key)
  let r
  try{r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Inn':'1'},body:JSON.stringify({...p,key}),signal:AbortSignal.timeout(15000)})}catch{throw Error('Connection lost. Retry the same details to check the result.')}
- const responseError=()=>new Error('InnDesk API unavailable (HTTP '+r.status+'). Check the backend and tunnel, then retry.')
+ const responseError=()=>new Error('Booking service unavailable (HTTP '+r.status+'). Check the backend and tunnel, then retry.')
  if(!r.headers.get('content-type')?.toLowerCase().includes('application/json'))throw responseError()
  let data
  try{data=await r.json()}catch{throw responseError()}
@@ -55,7 +85,7 @@ let busy=false,selectedButton
 async function task(fn){
  if(busy)return
  busy=true;warn('');root.inert=true
- try{await fn()}catch(e){warn(e.message);if(e.code===401&&location.pathname.startsWith('/staff')&&!$('#login'))login()}finally{busy=false;root.inert=false}
+ try{await fn()}catch(e){warn(e.message);if(e.code===401&&location.pathname.startsWith('/staff')&&!$('#login'))login()}finally{await reveal();busy=false;root.inert=false}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!busy)selectedButton=b;if(b)task(()=>action(b.dataset.a,b.dataset.id))})
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;task(()=>submit(f.id,Object.fromEntries(new FormData(f))))})

@@ -393,3 +393,65 @@ dialog::backdrop{background:#05292294;backdrop-filter:blur(3px)}
  .guest .landing>div:first-child:before{background:radial-gradient(ellipse at 32% 54%,#ffedda 18%,#ffeddad9 45%,transparent 72%)}
 }
 .guest main div:has(>img.cover){position:relative}.guest main .sample-tag{position:absolute;top:10px;left:10px;background:#132a27dc;color:white;border-radius:6px;padding:4px 8px;font:500 12px Inter,sans-serif}
+
+/* Property identity and arrival sequence */
+#welcome.preparing .seal *,#welcome.preparing .wordmark,#welcome.preparing .welcome-caption,#welcome.preparing .loading-line::after{animation-play-state:paused}
+.seal .custom-mark img{background:#fffaf1;padding:6px;border-radius:14px}
+.inn-info .location-line{max-width:48ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inn-info summary span{min-width:0}
+@media(min-width:700px){.inn-info summary span{flex-wrap:wrap;row-gap:4px!important}}
+#welcome{--gold:#efd5a2;--stage:#083e35;position:fixed;inset:0;isolation:isolate;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 20px max(20px,7vh);overflow:hidden;text-align:center;color:#fff9ef;background:radial-gradient(ellipse at 50% 42%,#19695a 0%,var(--stage) 46%,#062c29 100%);transition:opacity .43s ease,transform .46s ease}
+#welcome::before,#welcome::after{content:"";position:absolute;width:110vmax;height:110vmax;border-radius:50%;border:1px solid #f7dba926;box-shadow:0 0 0 35px #ffffff03,0 0 0 72px #f7dba90a;z-index:-1;animation:drift 5s ease-in-out infinite alternate}
+#welcome::before{right:54%;bottom:57%}
+#welcome::after{left:58%;top:61%;animation-delay:-2s}
+#welcome.leaving{opacity:0;pointer-events:none;transform:scale(1.045)}
+#welcome:not(.leaving)~#root{visibility:hidden}
+#welcome.leaving~#root{animation:enterPage .46s ease-out both}
+.seal{position:relative;width:144px;aspect-ratio:1;display:grid;place-items:center;margin-bottom:22px;perspective:650px}
+.seal .portrait{position:relative;width:96px;height:96px;transform-style:preserve-3d;animation:lockMark .56s 1.13s both}
+.portrait i,.portrait img{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:22%;object-fit:contain}
+.portrait i{animation:assemble .77s cubic-bezier(.22,.76,.18,1) var(--delay) both}
+.portrait .whole{animation:resolveMark .12s 1.30s both;z-index:2}
+.seal svg{position:absolute;inset:0;width:100%;height:100%;margin:0;stroke:var(--gold);stroke-width:1.2;stroke-dasharray:428;transform:rotate(-90deg);animation:drawOrbit 1.03s .45s cubic-bezier(.5,0,.2,1) both}
+.wordmark{max-width:min(88vw,720px);font:640 clamp(34px,7vw,62px)/1.1 Source,Georgia,serif;letter-spacing:-.04em;text-wrap:balance;overflow-wrap:anywhere;animation:riseMark .68s .64s both}
+.staff .wordmark{font-family:Inter,sans-serif;font-weight:730}
+.welcome-caption{font:550 11px/1.55 Inter,sans-serif;text-transform:uppercase;letter-spacing:.24em;color:var(--gold);margin:14px 0 30px;animation:riseMark .55s .94s both}
+.loading-line{height:2px;width:124px;background:#ffffff24;overflow:hidden;border-radius:3px}
+.loading-line:after{content:"";display:block;height:100%;background:var(--gold);animation:loadSweep 1.85s ease-in-out both,waiting 1.5s 1.85s infinite ease-in-out}
+.boot-retry{position:absolute;bottom:8vh;color:white;animation:waitLink 9s both}
+@keyframes assemble{0%{opacity:0;transform:translate3d(var(--x),var(--y),-120px) rotate(var(--spin)) rotateY(68deg) scale(.33)}45%{opacity:1}82%{transform:translate3d(0,0,4px) rotate(0deg) rotateY(0deg) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes lockMark{0%,100%{transform:scale(1)}42%{transform:scale(1.06)}}
+@keyframes resolveMark{from{opacity:0}to{opacity:1}}
+@keyframes drawOrbit{from{stroke-dashoffset:428;opacity:.2}to{stroke-dashoffset:0;opacity:.78}}
+@keyframes riseMark{from{opacity:0;transform:translateY(15px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes loadSweep{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes waiting{50%{opacity:.22}}
+@keyframes enterPage{from{opacity:.2;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes waitLink{0%,95%{opacity:0;visibility:hidden}100%{opacity:1;visibility:visible}}
+@keyframes drift{to{transform:translate(3%,2%)}}
+.property-logo{display:inline-block;width:42px;height:42px;border-radius:10px;object-fit:contain;vertical-align:middle;flex:none}
+.staff .login h1,.staff header h1{display:flex;align-items:center;gap:9px;overflow-wrap:anywhere}
+.staff header h1 svg{flex:none;margin:0}
+.staff .login h1 .property-logo{width:56px;height:56px}
+.staff header .row>div{min-width:0;flex:1}
+.guest header>.row{height:auto;min-height:66px;flex-wrap:nowrap}
+.guest .brand{min-width:0}
+.brand span{min-width:0;overflow-wrap:anywhere}
+.brand svg{flex:none}
+.inn-info{padding:0;margin:0;background:#f3eadb;border-bottom:1px solid var(--line);color:var(--ink)}
+.inn-info summary{max-width:1100px;min-height:58px;margin:auto;padding:8px clamp(18px,6.8vw,32px);display:flex;align-items:center;gap:10px;font-size:16px}
+.inn-info summary::-webkit-details-marker{display:none}
+.inn-info summary svg{flex:none;width:21px;height:21px}
+.inn-info summary svg:last-child{margin-left:auto}
+.inn-info[open] summary svg:last-child{transform:rotate(180deg)}
+.inn-info small{display:block;font-size:13px}
+.inn-info section{padding:12px 24px 22px;max-width:1080px;margin:auto}
+.inn-info p{white-space:pre-line}
+.info-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.info-grid>div{padding:13px;background:#fff9f1;border-radius:12px}
+.info-grid p{margin:6px 0 0}
+.guest .inn-info+.hero .landing{min-height:calc(100svh - 126px)}
+.guest .inn-info+.hero .landing:has(.length){padding-top:clamp(65px,10svh,128px)}
+@media(min-width:700px){.inn-info summary span{display:flex;align-items:center;gap:22px}.inn-info small{font-size:15px}}
+@media(max-height:760px) and (max-width:699px){.guest .inn-info+.hero .landing:has(.length){padding-top:30px}.guest .inn-info+.hero .landing p{display:none}}
+@media(prefers-reduced-motion:reduce){#welcome,#welcome *,#welcome::before,#welcome::after,#welcome~#root{animation:none!important;transition:none!important}.portrait i,.loading-line{display:none}}

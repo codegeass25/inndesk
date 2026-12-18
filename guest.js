@@ -8,9 +8,15 @@ const samplePhoto=f=>['room103.png','room105.png','queen.jpg','twin.jpg'].includ
 const cover=(t,f)=>'<div style="--crop:'+Number(t.crop??50)+'%">'+img(f,t.alt,'cover')+(samplePhoto(f)?'<small class="sample-tag">Sample photo</small>':'')+'</div>'
 const roomTitle=t=>(/^\d+$/.test(t.label)?'Room ':'')+esc(t.label)
 const details=t=>`<h2>${roomTitle(t)}</h2><b>${esc(t.name)}</b><div>${icon('person')} Up to ${t.capacity} guests</div><div>${icon('bed')} ${esc(t.beds)}</div>`
+function innInformation(s){
+ const line=(title,value)=>value?`<div><b>${title}</b><p>${esc(value)}</p></div>`:''
+ const clock=v=>fmt(Date.parse('2026-01-01T'+v+':00+08:00'),true)
+ return `<details class="inn-info"><summary>${icon('home')}<span>Inn information${s.address?'<small class="location-line">'+esc(s.address)+'</small>':''}<small>Overnight · ${clock(s.arrival)} – ${clock(s.departure)}</small></span>${icon('down')}</summary>
+ <section><h2>${esc(s.brand)}</h2><p>${esc(s.about||s.intro)}</p><div class="info-grid">${line('Address',s.address)}${line('Contact',s.contact)}${line('Amenities',s.highlights)}${line('Policies',s.policies)}${line('Overnight hours','Check-in '+clock(s.arrival)+' · Check-out '+clock(s.departure)+' (Manila)')}</div></section></details>`
+}
 function home(){
  const s=info.s
- if(!Array.isArray(s.hours))throw Error('Hourly booking requires the updated InnDesk server. Restart the backend and refresh.')
+ if(!Array.isArray(s.hours))throw Error('Hourly booking requires a server update. Restart the backend and refresh.')
  const next=local(Math.ceil((Date.now()+15*60000)/900000)*900000)
  if(!q.from){
   q.from=next.slice(0,10);q.to=q.from;q.time=next.slice(11)
@@ -21,7 +27,7 @@ function home(){
  const picker=(k,label,min)=>`<label class="picker">${icon('calendar')}<span>${label}<b>${shortDay(q[k])}</b></span><input aria-label="${label}" type="date" name="${k}" value="${q[k]}" min="${min}" required></label>`
  const count=maxGuests
  q.guests=Math.min(q.guests,count)
- root.innerHTML=bar(s)+`<section class="hero ${s.hero==='hero.jpg'?'original':''}">${img(s.hero,'','scene')}${s.hero==='hero.jpg'?'<div aria-hidden="true" class="room-scene"><i></i><i></i><i></i></div>':''}<div class="landing"><div><h1>${esc(s.title)}</h1><p>${esc(s.intro)}</p></div><form id="find" class="box"><div class="length">${select('Stay duration','package',choices,q.package)}${icon('down')}</div><div class="pair">${picker('from','Check-in',date())}${picker('to','Check-out',q.from)}</div><div class="hour-line">${input('Check-in time','time',q.time,'time')}<div>Check-out<b id="dueTime"></b></div></div><small id="timing" aria-live="polite"></small><label class="party">${icon('people')}<span>Guests<select name="guests" aria-label="Guests">${Array.from({length:count},(_,i)=>`<option value="${i+1}" ${q.guests===i+1?'selected':''}>${i+1} guest${i?'s':''}</option>`).join('')}</select></span>${icon('down')}</label><button class="primary">Check availability</button></form></div></section>`
+ root.innerHTML=bar(s)+innInformation(s)+`<section class="hero ${s.hero==='hero.jpg'?'original':''}">${img(s.hero,'','scene')}${s.hero==='hero.jpg'?'<div aria-hidden="true" class="room-scene"><i></i><i></i><i></i></div>':''}<div class="landing"><div><h1>${esc(s.title)}</h1><p>${esc(s.intro)}</p></div><form id="find" class="box"><div class="length">${select('Stay duration','package',choices,q.package)}${icon('down')}</div><div class="pair">${picker('from','Check-in',date())}${picker('to','Check-out',q.from)}</div><div class="hour-line">${input('Check-in time','time',q.time,'time')}<div>Check-out<b id="dueTime"></b></div></div><small id="timing" aria-live="polite"></small><label class="party">${icon('people')}<span>Guests<select name="guests" aria-label="Guests">${Array.from({length:count},(_,i)=>`<option value="${i+1}" ${q.guests===i+1?'selected':''}>${i+1} guest${i?'s':''}</option>`).join('')}</select></span>${icon('down')}</label><button class="primary">Check availability</button></form></div></section>`
  const f=$('#find')
  f.onchange=e=>{
   const {from,to,time}=f.elements
@@ -53,11 +59,12 @@ function home(){
  f.onchange()
 }
 async function action(a,id,updated){
+ if(a==='menu'&&$('.inn-info')){const panel=$('.inn-info');panel.open=!panel.open;panel.scrollIntoView({block:'start'});return}
  if(a==='menu')return shell('Inn information',`<section class="box"><h2>${esc(info.s.brand)}</h2><p>${esc(info.s.contact)}</p><p>${esc(info.s.policies)}</p>${btn('Find a stay','home','','primary')}</section>`,'home')
  if(a==='home')return home()
  if(a==='rooms'){
  info=updated||await api('catalog',q)
- if(!Array.isArray(info.rooms))throw Error('Restart the updated InnDesk backend and refresh.')
+ if(!Array.isArray(info.rooms))throw Error('Restart the booking server and refresh.')
  shell('Choose a room',`<p>${info.rooms.length} available · ${labelStay()} · ${stayTimes()}</p><div class="cards">${info.rooms.map(r=>`<article class="${r.photos.startsWith('twin.jpg')?'twin':''}"><div class="room-photo">${cover(r,r.photos.split(',')[0])}${btn('Photos & details ›','detail',r.id,'room-info')}</div><div class="inside">${details(r)}<div class="row"><strong>${money(r.total)} <small>/ stay</small></strong>${btn('Select room','review',r.id,'primary compact')}</div></div></article>`).join('')||'No rooms available. Please try different dates.'}</div>`,'home')
  }else if(a==='detail'){
  t=info.rooms.find(r=>r.id===+id)||t

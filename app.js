@@ -11,9 +11,10 @@ const chip=x=>`<span class="chip ${colors[labels.indexOf(x)]||''}">${esc(x)}</sp
 function shell(title,body,back){
  const links=hk()?[['clean','Clean','clean'],['more','More','more']]:[['rooms','Rooms','bed'],['bookings','Bookings','calendar'],['clean','Clean','clean'],['more','More','more']]
  const sub=back||page==='clean',pending=D.bookings.filter(b=>b.status==='Pending').length
+ syncBrand(D.s)
  root.dataset.page=page
  root.classList.toggle('immersive',page==='clean'||page==='walk'||page==='reserve'||page==='folio'&&book(item)?.status==='Occupied')
- root.innerHTML=`<header class="${sub?'subhead':''}"><div class="row"><div>${sub?btn(icon('back')+'<span class="sr">Back</span>',back||(hk()?'more':'rooms'),'','plain'):'<h1>'+esc(D.s.brand)+'</h1>'}${esc(title)}</div>${hk()||sub?'':btn(icon('bell')+'<span class="sr">Pending requests</span>'+(pending?'<i>'+pending+'</i>':''),'pending','','plain')}</div></header><nav>${links.map(([a,l,i])=>btn(icon(i)+l,a,'',a===page?'active':'')).join('')}</nav><main>${body}</main>`
+ root.innerHTML=`<header class="${sub?'subhead':''}"><div class="row"><div>${sub?btn(icon('back')+'<span class="sr">Back</span>',back||(hk()?'more':'rooms'),'','plain'):'<h1>'+brandMark(D.s,'bed')+' '+esc(D.s.brand)+'</h1>'}${esc(title)}</div>${hk()||sub?'':btn(icon('bell')+'<span class="sr">Pending requests</span>'+(pending?'<i>'+pending+'</i>':''),'pending','','plain')}</div></header><nav>${links.map(([a,l,i])=>btn(icon(i)+l,a,'',a===page?'active':'')).join('')}</nav><main>${body}</main>`
 }
 function row(r){
  const b=active(r.id),n=next(r.id),s=state(r)
